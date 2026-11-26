@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laboratorio de IA Generativa | Maestría en Inteligencia Artificial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2F4F8; --surface:#FFFFFF; --ink:#14213D; --muted:#566079; --line:#D5DBE6;
+  --cobalt:#2E5BFF; --cobalt-soft:#E2E8FF; --on-cobalt:#FFFFFF;
+  --mint:#0B8F6F; --mint-soft:#DBF3EC; --coral:#D63B40; --coral-soft:#FCE4E5;
+  --amber:#B57A00; --amber-soft:#FFF3D6;
+  --stage:#14213D; --stage-ink:#E8ECF5; --stage-muted:#9AA6C2; --stage-accent:#8FA8FF;
+  --salud:#0E8F8A; --edu:#7046D6; --tec:#2E5BFF; --mkt:#C93670;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#0E1424; --surface:#172038; --ink:#E6EAF4; --muted:#9BA6BF; --line:#2A3556;
+    --cobalt:#86A0FF; --cobalt-soft:#24315E; --on-cobalt:#0E1424;
+    --mint:#45D3A8; --mint-soft:#15382F; --coral:#FF8084; --coral-soft:#3B1F2A;
+    --amber:#F2C14E; --amber-soft:#3A3018;
+    --stage:#070B16; --stage-ink:#E8ECF5; --stage-muted:#8E99B5; --stage-accent:#8FA8FF;
+    --salud:#3CC9C2; --edu:#A88BFF; --tec:#86A0FF; --mkt:#FF7FB0;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Source Sans 3","Segoe UI",system-ui,sans-serif;font-size:17px;line-height:1.55;padding-bottom:env(safe-area-inset-bottom,0px)}
+h1,h2,h3{font-family:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;line-height:1.1;letter-spacing:-0.01em}
+h3{font-size:1.25rem;margin:0 0 .5rem}
+p{margin:.4rem 0 .8rem}
+a{color:var(--cobalt)}
+:focus-visible{outline:3px solid var(--cobalt);outline-offset:2px}
+
+/* Barra superior */
+.topbar{position:sticky;top:0;z-index:30;background:var(--paper);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:1rem;padding:.7rem 1.25rem;padding-top:calc(.7rem + env(safe-area-inset-top,0px))}
+.brand{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:1.08rem}
+.brand small{display:block;font-family:"Source Sans 3",system-ui,sans-serif;font-weight:400;color:var(--muted);font-size:.85rem}
+.scorebox{margin-left:auto;display:flex;align-items:center;gap:.7rem;font-size:.95rem;white-space:nowrap}
+.meter{width:150px;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--cobalt);transition:width .4s}
+
+/* Estructura */
+.shell{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1300px;margin:0 auto}
+nav.stations{position:sticky;top:64px;align-self:start;padding:1.5rem 1rem;max-height:calc(100vh - 64px);overflow:auto}
+nav.stations ol{list-style:none;margin:0;padding:0;display:grid;gap:.15rem}
+nav.stations button{width:100%;text-align:left;display:flex;gap:.7rem;align-items:center;padding:.5rem .7rem;border:0;background:none;color:var(--ink);font:inherit;font-size:.98rem;border-radius:10px;cursor:pointer}
+nav.stations button:hover{background:var(--surface)}
+nav.stations .n{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:.85rem;font-weight:700;flex:none;transition:background .3s}
+nav.stations button[aria-current="true"]{background:var(--surface);box-shadow:inset 3px 0 0 var(--cobalt);font-weight:600}
+nav.stations button.done .n{background:var(--mint);border-color:var(--mint);color:var(--surface)}
+main{padding:2rem 2.2rem 4rem;min-width:0}
+section.station{display:none;max-width:940px}
+section.station.active{display:block}
+.step{color:var(--muted);font-size:.95rem;margin:0 0 .3rem}
+h2{font-size:clamp(1.7rem,3vw,2.4rem);margin:.1rem 0 .8rem}
+.lead{font-size:1.12rem;color:var(--muted);max-width:68ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.25rem 1.4rem;margin:1.2rem 0}
+.debate{border-left:4px solid var(--amber);background:var(--amber-soft);padding:.9rem 1.2rem;border-radius:0 10px 10px 0;margin-top:1.6rem}
+.debate strong{display:block;margin-bottom:.2rem}
+.btn{font:inherit;font-weight:600;padding:.6rem 1.1rem;border-radius:8px;border:1.5px solid var(--cobalt);background:var(--cobalt);color:var(--on-cobalt);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--cobalt)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btnrow{display:flex;flex-wrap:wrap;gap:.6rem;margin:.8rem 0}
+.pager{display:flex;justify-content:space-between;gap:1rem;margin-top:2.2rem;flex-wrap:wrap}
+.pill{font:inherit;font-size:.95rem;padding:.4rem .9rem;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.pill[aria-pressed="true"]{border-color:var(--cobalt);background:var(--cobalt-soft);font-weight:600}
+
+/* Portada */
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:2rem;align-items:center;margin-top:.5rem}
+.hero h1{font-size:clamp(2.1rem,4.6vw,3.5rem);margin:0 0 1rem;font-weight:800}
+.stream{background:var(--stage);color:var(--stage-ink);border-radius:18px;padding:1.4rem 1.5rem;min-height:290px}
+.stream .ctx{font-size:.92rem;color:var(--stage-muted);margin:0 0 1rem}
+.stream .out{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:1.45rem;line-height:1.35}
+.tok{display:inline-flex;flex-direction:column;margin:0 .4rem .7rem 0;vertical-align:top;animation:pop .35s ease-out}
+.tok .pb{height:3px;background:var(--stage-accent);border-radius:2px;margin-top:3px}
+.tok small{font-family:"Source Sans 3",system-ui,sans-serif;font-size:.72rem;color:var(--stage-muted)}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.obj{margin:.3rem 0 0;padding-left:1.2rem}
+.obj li{margin:.35rem 0}
+
+/* Tokens */
+.ctxbox{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:1.25rem;background:var(--stage);color:var(--stage-ink);padding:1rem 1.2rem;border-radius:12px;margin:1rem 0}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin:1rem 0}
+.controls label{font-weight:600;display:block}
+.controls input[type=range]{width:100%;accent-color:var(--cobalt)}
+.hint{font-size:.9rem;color:var(--muted)}
+.row{display:grid;grid-template-columns:140px minmax(0,1fr) 62px 48px;gap:.6rem;align-items:center;padding:.25rem 0;transition:opacity .3s}
+.row.cut{opacity:.32}
+.bar{height:18px;background:var(--cobalt-soft);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--cobalt);transition:width .35s}
+.row .pct{text-align:right;font-variant-numeric:tabular-nums}
+.row .cnt{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.samples{margin-top:.8rem;font-size:.95rem}
+.samples span{display:inline-block;background:var(--cobalt-soft);padding:.1rem .5rem;border-radius:6px;margin:.15rem}
+
+/* Preguntas */
+.q{margin:1.1rem 0}
+.opts{display:grid;gap:.5rem}
+.opt{font:inherit;text-align:left;padding:.65rem .9rem;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--cobalt)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--mint);background:var(--mint-soft)}
+.opt.wrong{border-color:var(--coral);background:var(--coral-soft)}
+.fb{font-size:.95rem;margin-top:.5rem}
+
+/* Clasificación */
+.cls{display:grid;gap:0}
+.cls-item{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.cls-item:last-child{border-bottom:0}
+.cls-item .txt{flex:1 1 320px}
+.cls-item .why{flex-basis:100%;font-size:.92rem;color:var(--muted);margin:0}
+.cls-btns{display:flex;gap:.4rem}
+
+/* Laboratorio de prompts */
+.lab{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;align-items:start}
+.comp{border:1px solid var(--line);border-radius:10px;padding:.7rem .9rem;margin-bottom:.6rem;background:var(--surface)}
+.comp label{display:flex;gap:.5rem;font-weight:600;align-items:center;cursor:pointer}
+.comp label .w{margin-left:auto;font-weight:400;color:var(--muted);font-size:.85rem}
+.comp textarea{width:100%;font:inherit;font-size:.95rem;border:1px solid var(--line);border-radius:6px;padding:.45rem .55rem;background:var(--paper);color:var(--ink);resize:vertical;min-height:3.3em;margin-top:.45rem}
+.comp.off textarea{opacity:.4}
+pre.assembled{white-space:pre-wrap;background:var(--stage);color:var(--stage-ink);padding:1rem;border-radius:10px;font-family:"Source Sans 3",system-ui,sans-serif;font-size:.92rem;margin:.5rem 0 1rem;max-height:300px;overflow:auto}
+.quality{display:flex;align-items:center;gap:.8rem;margin:.4rem 0}
+.quality .meter{flex:1;height:12px}
+.quality b{font-size:1.4rem;font-family:"Bricolage Grotesque",system-ui,sans-serif;min-width:3.2ch}
+.tips{font-size:.92rem;color:var(--muted);padding-left:1.1rem;margin:.4rem 0}
+.output{white-space:pre-wrap;border:1.5px dashed var(--line);border-radius:10px;padding:1rem;min-height:110px;font-size:.96rem;overflow-x:auto}
+.tier{display:inline-block;font-weight:700;padding:.1rem .6rem;border-radius:6px;margin-bottom:.5rem}
+.tier.t0{background:var(--coral-soft);color:var(--coral)}
+.tier.t1{background:var(--amber-soft);color:var(--amber)}
+.tier.t2{background:var(--mint-soft);color:var(--mint)}
+
+/* Casos */
+[role=tablist]{display:flex;gap:.4rem;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-top:1rem}
+[role=tab]{font:inherit;font-weight:600;padding:.6rem 1rem;border:0;background:none;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+[role=tab][aria-selected="true"]{color:var(--ink);border-bottom-color:var(--sec)}
+.secintro{margin:1rem 0 .4rem;color:var(--muted)}
+.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:1rem;margin-top:.8rem}
+.case{background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--sec);border-radius:6px 6px 12px 12px;padding:1rem 1.1rem}
+.case .tech{display:inline-block;font-size:.85rem;color:var(--sec);font-weight:700;margin-bottom:.3rem}
+.case dl{margin:.6rem 0 0;font-size:.94rem}
+.case dt{font-weight:700;margin-top:.5rem}
+.case dd{margin:0;color:var(--muted)}
+
+/* Consultor */
+.scenario{border-left:5px solid var(--sec);padding-left:1rem}
+.chip{display:inline-block;font-size:.85rem;font-weight:700;color:var(--sec);margin-bottom:.3rem}
+.progress-dots{display:flex;gap:.35rem;margin:.6rem 0}
+.progress-dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}
+.progress-dots i.on{background:var(--cobalt)}
+
+/* Calculadora */
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem}
+.field{margin-bottom:.8rem}
+.field label{display:block;font-weight:600;font-size:.95rem}
+.field input{width:100%;font:inherit;padding:.5rem .6rem;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+.result{display:grid;gap:.9rem}
+.result div{border-bottom:1px solid var(--line);padding-bottom:.7rem}
+.result span{display:block;color:var(--muted);font-size:.92rem}
+.result b{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:1.8rem;font-variant-numeric:tabular-nums}
+.result b.neg{color:var(--coral)}
+.result b.pos{color:var(--mint)}
+
+/* Alucinaciones */
+.doc{font-size:1.08rem;line-height:1.85;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1.3rem 1.5rem}
+.doc .doctitle{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:600;font-size:1.15rem;margin-bottom:.6rem}
+.sent{cursor:pointer;padding:.08rem .15rem;border-radius:4px;-webkit-box-decoration-break:clone;box-decoration-break:clone;border:0;background:none;font:inherit;color:inherit;text-align:left;display:inline}
+.sent:hover{background:var(--cobalt-soft)}
+.sent.flag{background:var(--amber-soft);text-decoration:underline wavy var(--amber);text-underline-offset:4px}
+.sent.isbad{background:var(--coral-soft)}
+.sent.isgood{background:var(--mint-soft);text-decoration:none}
+.explain{margin-top:1rem;padding-left:1.2rem}
+.explain li{margin:.5rem 0}
+.explain .ok{color:var(--mint);font-weight:700}
+.explain .ko{color:var(--coral);font-weight:700}
+
+/* Cierre */
+table.sum{width:100%;border-collapse:collapse;font-size:.98rem}
+table.sum th,table.sum td{text-align:left;padding:.55rem .4rem;border-bottom:1px solid var(--line)}
+table.sum td:last-child,table.sum th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.level{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:1.5rem;margin:.6rem 0 .2rem}
+.refl label{display:block;font-weight:600;margin-top:.9rem}
+.refl textarea{width:100%;font:inherit;min-height:4.5em;border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;background:var(--paper);color:var(--ink);margin-top:.3rem}
+details.guide summary{cursor:pointer;font-weight:600}
+details.guide table{width:100%;border-collapse:collapse;margin-top:.6rem;font-size:.94rem}
+details.guide td{padding:.4rem;border-bottom:1px solid var(--line);vertical-align:top}
+.toast{position:fixed;bottom:calc(1.2rem + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--stage);color:var(--stage-ink);padding:.6rem 1.1rem;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
+.toast.show{opacity:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+@media (max-width:880px){
+  .shell{grid-template-columns:1fr}
+  nav.stations{position:sticky;top:58px;z-index:20;background:var(--paper);max-height:none;padding:.5rem .8rem;border-bottom:1px solid var(--line);overflow-x:auto}
+  nav.stations ol{display:flex;gap:.3rem}
+  nav.stations button{padding:.35rem}
+  nav.stations button .lbl{display:none}
+  nav.stations button[aria-current="true"]{box-shadow:inset 0 -3px 0 var(--cobalt)}
+  main{padding:1.3rem 1rem 3rem}
+  .hero,.lab,.calc,.controls{grid-template-columns:1fr}
+  .row{grid-template-columns:105px minmax(0,1fr) 54px 36px;font-size:.92rem}
+  .meter{width:80px}
+  .brand small{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">Laboratorio de IA Generativa
+    <small>Maestría en Inteligencia Artificial. Sesión: Introducción a la IA Generativa</small>
+  </div>
+  <div class="scorebox" aria-live="polite">
+    <span>Puntos <b id="scoreNum">0 / 25</b></span>
+    <span class="meter" aria-hidden="true"><i id="scoreBar"></i></span>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="stations" aria-label="Estaciones del laboratorio">
+    <ol id="navList"></ol>
+  </nav>
+
+  <main id="main">
+
+    <!-- 1. BIENVENIDA -->
+    <section class="station" id="s0" aria-labelledby="h0">
+      <div class="hero">
+        <div>
+          <h1 id="h0">Una máquina que escribe eligiendo la siguiente palabra</h1>
+          <p class="lead">Así funciona, en esencia, la IA generativa: aprende patrones de enormes volúmenes de datos y produce contenido nuevo, como texto, imágenes, código o audio, calculando qué es lo más probable que venga después.</p>
+          <div class="btnrow">
+            <button class="btn" id="startBtn">Comenzar el laboratorio</button>
+          </div>
+        </div>
+        <div class="stream" aria-label="Demostración de generación token a token">
+          <p class="ctx">Instrucción: “Explica en una frase qué hace la IA generativa”</p>
+          <div class="out" id="heroOut" aria-live="off"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Al terminar esta sesión podrás</h3>
+        <ul class="obj">
+          <li>Explicar cómo un modelo generativo produce contenido y qué papel juegan parámetros como la temperatura.</li>
+          <li>Diferenciar la IA generativa de la IA analítica o predictiva.</li>
+          <li>Diseñar instrucciones (prompts) estructuradas que mejoran la calidad de la respuesta.</li>
+          <li>Analizar casos de uso en salud, educación, tecnología y marketing, con su valor, sus riesgos y sus indicadores.</li>
+          <li>Estimar el impacto económico de una iniciativa y reconocer alucinaciones y riesgos éticos.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Cómo funciona el laboratorio</h3>
+        <p>Recorre las nueve estaciones en orden. Cinco de ellas tienen ejercicios que suman puntos (25 en total), visibles en la parte superior. Al final encontrarás tu resumen de desempeño y preguntas de reflexión que puedes copiar para el foro de la asignatura.</p>
+        <p class="hint">Todo el contenido funciona en el navegador; no se envían datos a ningún servidor.</p>
+      </div>
+      <div class="debate"><strong>Para abrir la conversación</strong>¿Qué tarea de tu trabajo actual crees que una IA generativa podría hacer mañana mismo, y cuál nunca le delegarías?</div>
+    </section>
+
+    <!-- 2. TOKENS -->
+    <section class="station" id="s1" aria-labelledby="h1">
+      <p class="step">Estación 2 de 9</p>
+      <h2 id="h1">Predicción de tokens: cómo “piensa” un modelo</h2>
+      <p class="lead">Un modelo de lenguaje divide el texto en tokens y, en cada paso, calcula una distribución de probabilidad sobre el siguiente. La temperatura y el top-p controlan cuánto se arriesga al elegir.</p>
+
+      <div class="panel">
+        <h3>Elige un contexto</h3>
+        <div class="btnrow" id="ctxPills"></div>
+        <div class="ctxbox" id="ctxPrompt"></div>
+        <div class="controls">
+          <div>
+            <label for="temp">Temperatura: <span id="tempVal">1.0</span></label>
+            <input type="range" id="temp" min="0" max="2" step="0.1" value="1">
+            <p class="hint">0 elige siempre el token más probable. Valores altos aplanan la distribución y aumentan la creatividad (y el riesgo de incoherencia).</p>
+          </div>
+          <div>
+            <label for="topp">Top-p (núcleo): <span id="toppVal">1.00</span></label>
+            <input type="range" id="topp" min="0.1" max="1" step="0.05" value="1">
+            <p class="hint">Solo considera los tokens más probables cuya probabilidad acumulada alcanza este valor. Los descartados aparecen atenuados.</p>
+          </div>
+        </div>
+        <div id="dist" role="table" aria-label="Distribución de probabilidad del siguiente token"></div>
+        <div class="btnrow">
+          <button class="btn" id="sample1">Generar 1 vez</button>
+          <button class="btn ghost" id="sample30">Generar 30 veces</button>
+        </div>
+        <div class="samples" id="sampleOut" aria-live="polite"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Ejercicio: comprueba tu intuición</h3>
+        <p class="hint">Usa los controles de arriba para verificar tus respuestas. Cada acierto suma 1 punto.</p>
+        <div id="tokenQuiz"></div>
+      </div>
+      <div class="debate"><strong>Pregunta para el debate</strong>Si el modelo solo predice el siguiente token, ¿en qué sentido podemos decir que “razona”? ¿Qué temperatura usarías para un chatbot clínico y cuál para una lluvia de ideas publicitaria?</div>
+    </section>
+
+    <!-- 3. CLASIFICACIÓN -->
+    <section class="station" id="s2" aria-labelledby="h2">
+      <p class="step">Estación 3 de 9</p>
+      <h2 id="h2">¿Generativa o predictiva?</h2>
+      <p class="lead">La IA analítica o predictiva clasifica, estima o detecta a partir de datos existentes. La IA generativa crea contenido nuevo. Clasifica cada caso; cada acierto suma 1 punto.</p>
+      <div class="panel"><div class="cls" id="clsList"></div></div>
+      <div class="debate"><strong>Pregunta para el debate</strong>Muchas soluciones reales combinan ambos enfoques. Piensa en un ejemplo de tu sector donde un modelo predictivo decida “a quién” y uno generativo decida “qué decirle”.</div>
+    </section>
+
+    <!-- 4. PROMPTS -->
+    <section class="station" id="s3" aria-labelledby="h3t">
+      <p class="step">Estación 4 de 9</p>
+      <h2 id="h3t">Laboratorio de prompts</h2>
+      <p class="lead">La calidad de la salida depende en gran medida de la instrucción. Activa, desactiva o edita los componentes y ejecuta el prompt para ver cómo cambia el resultado. Obtén una calidad de 80 o más en cada sector para sumar 1 punto por sector.</p>
+      <div class="btnrow" id="scenPills" aria-label="Escenario"></div>
+      <p id="scenGoal" class="hint"></p>
+      <div class="lab">
+        <div id="compList"></div>
+        <div>
+          <div class="panel" style="margin-top:0">
+            <h3>Prompt ensamblado</h3>
+            <pre class="assembled" id="assembled"></pre>
+            <div class="quality"><span>Calidad estimada</span><span class="meter" aria-hidden="true"><i id="qBar"></i></span><b id="qNum">0</b></div>
+            <ul class="tips" id="tips"></ul>
+            <button class="btn" id="runPrompt">Ejecutar prompt</button>
+          </div>
+          <div class="output" id="promptOut" aria-live="polite"><span class="hint">La respuesta simulada del modelo aparecerá aquí.</span></div>
+        </div>
+      </div>
+      <div class="debate"><strong>Pregunta para el debate</strong>¿Qué componente del prompt tuvo más impacto en la calidad? ¿Cómo convertirías estos prompts en plantillas reutilizables para tu organización?</div>
+    </section>
+
+    <!-- 5. CASOS -->
+    <section class="station" id="s4" aria-labelledby="h4">
+      <p class="step">Estación 5 de 9</p>
+      <h2 id="h4">Casos de uso por sector</h2>
+      <p class="lead">Explora los cuatro sectores. Cada caso indica el problema de negocio, la solución, la técnica que la hace posible, el indicador para medir su valor y el riesgo que hay que gestionar.</p>
+      <div role="tablist" id="secTabs" aria-label="Sectores"></div>
+      <div id="secPanel" role="tabpanel"></div>
+      <div class="debate"><strong>Pregunta para el debate</strong>¿Qué tienen en común los riesgos de los cuatro sectores? Propón un principio de gobierno de la IA que aplique a todos.</div>
+    </section>
+
+    <!-- 6. CONSULTOR -->
+    <section class="station" id="s5" aria-labelledby="h5">
+      <p class="step">Estación 6 de 9</p>
+      <h2 id="h5">Reto del consultor</h2>
+      <p class="lead">Cuatro organizaciones te piden recomendación. Elige la propuesta más sólida considerando valor, riesgo y viabilidad. Cada acierto suma 1 punto.</p>
+      <div class="panel" id="consultBox"></div>
+      <div class="debate"><strong>Pregunta para el debate</strong>En los cuatro casos aparece el “humano en el circuito”. ¿Cuándo es imprescindible y cuándo se convierte en un cuello de botella?</div>
+    </section>
+
+    <!-- 7. CALCULADORA -->
+    <section class="station" id="s6" aria-labelledby="h6">
+      <p class="step">Estación 7 de 9</p>
+      <h2 id="h6">Calculadora de impacto</h2>
+      <p class="lead">Estima el retorno de una iniciativa de IA generativa. Carga un escenario de ejemplo o introduce tus propios supuestos.</p>
+      <div class="btnrow" id="presetPills"></div>
+      <div class="panel calc">
+        <div>
+          <div class="field"><label for="c-people">Personas que usarán la herramienta</label><input type="number" id="c-people" min="1" value="40"></div>
+          <div class="field"><label for="c-hours">Horas semanales por persona en la tarea</label><input type="number" id="c-hours" min="0" step="0.5" value="8"></div>
+          <div class="field"><label for="c-auto">Porcentaje del tiempo que la IA ahorra (%)</label><input type="number" id="c-auto" min="0" max="100" value="40"></div>
+          <div class="field"><label for="c-cost">Costo por hora de una persona (USD)</label><input type="number" id="c-cost" min="0" value="25"></div>
+          <div class="field"><label for="c-lic">Licencia mensual por usuario (USD)</label><input type="number" id="c-lic" min="0" value="30"></div>
+          <div class="field"><label for="c-impl">Implementación, integración y formación (USD, una vez)</label><input type="number" id="c-impl" min="0" value="15000"></div>
+        </div>
+        <div class="result" aria-live="polite">
+          <div><span>Horas liberadas al año</span><b id="r-hours">0</b></div>
+          <div><span>Valor del tiempo liberado</span><b id="r-value">0</b></div>
+          <div><span>Costo total del primer año</span><b id="r-cost">0</b></div>
+          <div><span>Retorno sobre la inversión (año 1)</span><b id="r-roi">0</b></div>
+          <div><span>Meses para recuperar la inversión</span><b id="r-pay">0</b></div>
+        </div>
+      </div>
+      <p class="hint">Supuestos ilustrativos: 46 semanas laborales al año. El modelo no incluye costos de gestión del cambio, supervisión humana ni mejoras de calidad, que también deben valorarse.</p>
+      <div class="debate"><strong>Pregunta para el debate</strong>El tiempo liberado no es ahorro hasta que se reinvierte. ¿En qué actividades de mayor valor reinvertirías esas horas? ¿Qué beneficios no monetarios dejarías fuera de este cálculo?</div>
+    </section>
+
+    <!-- 8. ALUCINACIONES -->
+    <section class="station" id="s7" aria-labelledby="h7">
+      <p class="step">Estación 8 de 9</p>
+      <h2 id="h7">Detector de alucinaciones y riesgos</h2>
+      <p class="lead">Un modelo generó el siguiente informe. Selecciona las frases que contienen alucinaciones, afirmaciones no verificables o recomendaciones riesgosas y luego pulsa Verificar. Cada frase bien evaluada suma 1 punto.</p>
+      <div class="doc" id="alucDoc"><div class="doctitle">Informe generado: la IA generativa en el sector salud</div></div>
+      <div class="btnrow"><button class="btn" id="verifyBtn">Verificar</button></div>
+      <ol class="explain" id="alucExplain"></ol>
+      <div class="debate"><strong>Pregunta para el debate</strong>¿Qué controles técnicos (RAG, citación de fuentes, validadores) y organizacionales (políticas, formación, auditoría) reducirían cada uno de los riesgos que encontraste?</div>
+    </section>
+
+    <!-- 9. CIERRE -->
+    <section class="station" id="s8" aria-labelledby="h8">
+      <p class="step">Estación 9 de 9</p>
+      <h2 id="h8">Cierre y reflexión</h2>
+      <div class="panel">
+        <h3>Tu desempeño</h3>
+        <p class="level" id="levelTxt"></p>
+        <p id="levelDesc" class="hint"></p>
+        <table class="sum" id="sumTable"></table>
+      </div>
+      <div class="panel">
+        <h3>Ideas clave de la sesión</h3>
+        <ul class="obj">
+          <li>La IA generativa crea contenido nuevo a partir de patrones aprendidos; su salida es probabilística, no una verdad garantizada.</li>
+          <li>La calidad depende de la instrucción, del contexto y de los datos con los que se ancla la respuesta (RAG).</li>
+          <li>El valor en las empresas aparece al rediseñar procesos completos, no al usar la herramienta de forma aislada.</li>
+          <li>Privacidad, sesgos, alucinaciones y propiedad intelectual exigen gobierno, supervisión humana e indicadores claros.</li>
+        </ul>
+      </div>
+      <div class="panel refl">
+        <h3>Reflexión para el foro</h3>
+        <label for="rf1">1. ¿Qué caso de uso implementarías primero en tu organización y por qué?</label>
+        <textarea id="rf1"></textarea>
+        <label for="rf2">2. ¿Qué riesgo consideras más crítico en ese caso y cómo lo mitigarías?</label>
+        <textarea id="rf2"></textarea>
+        <label for="rf3">3. ¿Con qué indicador demostrarías que la iniciativa genera valor?</label>
+        <textarea id="rf3"></textarea>
+        <div class="btnrow">
+          <button class="btn" id="copyBtn">Copiar resumen y reflexión</button>
+          <button class="btn ghost" id="resetBtn">Reiniciar laboratorio</button>
+        </div>
+      </div>
+      <div class="panel">
+        <details class="guide">
+          <summary>Guía para el docente: distribución sugerida de 90 minutos</summary>
+          <table>
+            <tr><td>10 min</td><td>Bienvenida y pregunta de apertura en plenaria.</td></tr>
+            <tr><td>15 min</td><td>Predicción de tokens y clasificación: demostración en vivo variando la temperatura.</td></tr>
+            <tr><td>20 min</td><td>Laboratorio de prompts en parejas; cada pareja comparte su mejor prompt.</td></tr>
+            <tr><td>20 min</td><td>Casos por sector y reto del consultor en grupos, un sector por grupo.</td></tr>
+            <tr><td>10 min</td><td>Calculadora de impacto: cada grupo presenta su escenario.</td></tr>
+            <tr><td>15 min</td><td>Detector de alucinaciones, cierre y asignación de la reflexión al foro.</td></tr>
+          </table>
+        </details>
+      </div>
+    </section>
+
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(s, r){ return (r || document).querySelector(s); };
+var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+var STATIONS = ["Bienvenida","Predicción de tokens","¿Generativa o predictiva?","Laboratorio de prompts","Casos por sector","Reto del consultor","Calculadora de impacto","Detector de alucinaciones","Cierre y reflexión"];
+var state = {
+  scores:{token:0, clasif:0, prompt:0, consult:0, aluc:0},
+  max:{token:3, clasif:8, prompt:4, consult:4, aluc:6},
+  done:{}
+};
+var MODNAMES = {token:"Predicción de tokens", clasif:"¿Generativa o predictiva?", prompt:"Laboratorio de prompts", consult:"Reto del consultor", aluc:"Detector de alucinaciones"};
+
+function el(tag, cls, html){ var e = document.createElement(tag); if(cls) e.className = cls; if(html !== undefined) e.innerHTML = html; return e; }
+function toast(msg){ var t = $("#toast"); t.textContent = msg; t.classList.add("show"); setTimeout(function(){ t.classList.remove("show"); }, 2200); }
+function total(){ var t=0, m=0; for(var k in state.scores){ t+=state.scores[k]; m+=state.max[k]; } return {t:t, m:m}; }
+function updateScore(){
+  var s = total();
+  $("#scoreNum").textContent = s.t + " / " + s.m;
+  $("#scoreBar").style.width = (s.t / s.m * 100) + "%";
+}
+function markDone(i){ state.done[i] = true; var b = $$("#navList button")[i]; if(b) b.classList.add("done"); }
+
+/* ---------- Navegación ---------- */
+var navList = $("#navList");
+STATIONS.forEach(function(name, i){
+  var li = el("li");
+  var b = el("button", "", '<span class="n">' + (i+1) + '</span><span class="lbl">' + name + '</span>');
+  b.setAttribute("aria-label", "Estación " + (i+1) + ": " + name);
+  b.addEventListener("click", function(){ show(i); });
+  li.appendChild(b); navList.appendChild(li);
+});
+$$("section.station").forEach(function(sec, i){
+  var p = el("div", "pager");
+  if(i > 0){ var a = el("button", "btn ghost"); a.textContent = "Anterior: " + STATIONS[i-1]; a.onclick = function(){ show(i-1); }; p.appendChild(a); } else p.appendChild(el("span"));
+  if(i < STATIONS.length-1){ var n = el("button", "btn"); n.textContent = "Siguiente: " + STATIONS[i+1]; n.onclick = function(){ if(i===0) markDone(0); show(i+1); }; p.appendChild(n); }
+  sec.appendChild(p);
+});
+function show(i){
+  $$("section.station").forEach(function(s, k){ s.classList.toggle("active", k === i); });
+  $$("#navList button").forEach(function(b, k){ b.setAttribute("aria-current", k === i ? "true" : "false"); });
+  window.scrollTo({top:0, behavior: reduce ? "auto" : "smooth"});
+  if(i === 8){ markDone(8); renderSummary(); }
+  var h = $("#s" + i + " h1, #s" + i + " h2"); if(h){ h.setAttribute("tabindex","-1"); h.focus({preventScroll:true}); }
+}
+$("#startBtn").addEventListener("click", function(){ markDone(0); show(1); });
+
+/* ---------- Portada: generación token a token ---------- */
+var heroTokens = [["La",0.92],["IA",0.81],["generativa",0.74],["aprende",0.38],["patrones",0.41],["y",0.66],["predice,",0.29],["token",0.57],["a",0.88],["token,",0.62],["lo",0.47],["que",0.83],["probablemente",0.36],["viene",0.52],["después.",0.44]];
+function makeTok(t){
+  var s = el("span", "tok");
+  s.innerHTML = "<b>" + t[0] + "</b><span class='pb' style='width:" + Math.round(t[1]*100) + "%'></span><small>p = " + t[1].toFixed(2) + "</small>";
+  return s;
+}
+function runHero(){
+  var box = $("#heroOut"); box.innerHTML = "";
+  if(reduce){ heroTokens.forEach(function(t){ box.appendChild(makeTok(t)); }); return; }
+  var i = 0;
+  (function tick(){
+    if(i < heroTokens.length){ box.appendChild(makeTok(heroTokens[i++])); setTimeout(tick, 430); }
+    else setTimeout(runHero, 4500);
+  })();
+}
+runHero();
+
+/* ---------- Preguntas de opción múltiple ---------- */
+function mcq(container, questions, key, onDone){
+  var answered = 0;
+  questions.forEach(function(q, qi){
+    var d = el("div", "q");
+    d.innerHTML = "<p><strong>" + (qi+1) + ".</strong> " + q.q + "</p><div class='opts'></div><p class='fb' aria-live='polite'></p>";
+    var opts = $(".opts", d);
+    q.o.forEach(function(o, oi){
+      var b = el("button", "opt"); b.textContent = o;
+      b.addEventListener("click", function(){
+        var all = $$(".opt", d); all.forEach(function(x){ x.disabled = true; });
+        var ok = oi === q.a;
+        b.classList.add(ok ? "right" : "wrong");
+        if(!ok) all[q.a].classList.add("right");
+        $(".fb", d).textContent = (ok ? "Correcto. " : "No es la mejor opción. ") + q.e;
+        if(ok){ state.scores[key]++; updateScore(); }
+        answered++; if(answered === questions.length && onDone) onDone();
+      });
+      opts.appendChild(b);
+    });
+    container.appendChild(d);
+  });
+}
+
+/* ---------- Estación 2: tokens ---------- */
+var contexts = [
+  {name:"Salud", prompt:"El paciente presenta fiebre alta y tos persistente; el médico solicita una", tokens:[["radiografía",3.1],["prueba",2.6],["valoración",1.9],["cita",1.2],["pizza",-1.5],["canción",-2.2]]},
+  {name:"Educación", prompt:"Para personalizar el aprendizaje, la plataforma genera un", tokens:[["plan",3.0],["resumen",2.3],["cuestionario",2.2],["itinerario",1.6],["informe",1.1],["dragón",-1.8]]},
+  {name:"Tecnología", prompt:"El asistente de programación detectó un error y sugiere", tokens:[["corregir",2.9],["revisar",2.5],["refactorizar",1.8],["eliminar",1.0],["documentar",0.9],["bailar",-2.0]]},
+  {name:"Marketing", prompt:"La campaña necesita un eslogan más", tokens:[["memorable",2.8],["corto",2.5],["emocional",2.1],["creativo",2.0],["claro",1.5],["triste",-0.8]]}
+];
+var ctxIdx = 0, counts = null, lastSamples = [];
+function softmax(logits, T){
+  if(T < 0.05){ var mx = Math.max.apply(null, logits); var first = logits.indexOf(mx); return logits.map(function(l, i){ return i === first ? 1 : 0; }); }
+  var s = logits.map(function(l){ return l / T; });
+  var m = Math.max.apply(null, s);
+  var e = s.map(function(x){ return Math.exp(x - m); });
+  var z = e.reduce(function(a, b){ return a + b; }, 0);
+  return e.map(function(x){ return x / z; });
+}
+function nucleus(probs, p){
+  var idx = probs.map(function(v, i){ return i; }).sort(function(a, b){ return probs[b] - probs[a]; });
+  var keep = [], c = 0;
+  for(var k = 0; k < idx.length; k++){ keep.push(idx[k]); c += probs[idx[k]]; if(c >= p - 1e-9) break; }
+  return keep;
+}
+function computeDist(){
+  var c = contexts[ctxIdx];
+  var T = parseFloat($("#temp").value), P = parseFloat($("#topp").value);
+  var probs = softmax(c.tokens.map(function(t){ return t[1]; }), T);
+  var keep = nucleus(probs, P);
+  var sum = keep.reduce(function(a, i){ return a + probs[i]; }, 0);
+  var final = probs.map(function(p, i){ return keep.indexOf(i) >= 0 ? p / sum : 0; });
+  return {final:final, keep:keep};
+}
+function renderDist(){
+  var c = contexts[ctxIdx];
+  $("#tempVal").textContent = parseFloat($("#temp").value).toFixed(1);
+  $("#toppVal").textContent = parseFloat($("#topp").value).toFixed(2);
+  $("#ctxPrompt").textContent = c.prompt + " …";
+  var d = computeDist(), wrap = $("#dist"); wrap.innerHTML = "";
+  c.tokens.forEach(function(t, i){
+    var r = el("div", "row" + (d.keep.indexOf(i) < 0 ? " cut" : ""));
+    r.setAttribute("role", "row");
+    r.innerHTML = "<span role='cell'>" + t[0] + "</span><span class='bar' role='cell'><i style='width:" + (d.final[i]*100).toFixed(1) + "%'></i></span><span class='pct' role='cell'>" + (d.final[i]*100).toFixed(1) + "%</span><span class='cnt' role='cell'>" + (counts ? "×" + counts[i] : "") + "</span>";
+    wrap.appendChild(r);
+  });
+  return d;
+}
+function sample(n){
+  var c = contexts[ctxIdx], d = computeDist();
+  counts = c.tokens.map(function(){ return 0; }); lastSamples = [];
+  for(var k = 0; k < n; k++){
+    var r = Math.random(), chosen = d.keep[d.keep.length-1];
+    for(var j = 0; j < d.keep.length; j++){ r -= d.final[d.keep[j]]; if(r <= 0){ chosen = d.keep[j]; break; } }
+    counts[chosen]++; lastSamples.push(c.tokens[chosen][0]);
+  }
+  renderDist();
+  var uniq = counts.filter(function(x){ return x > 0; }).length;
+  var out = $("#sampleOut");
+  if(n === 1){ out.innerHTML = "<p><strong>Salida:</strong> " + c.prompt + " <span>" + lastSamples[0] + "</span></p>"; }
+  else {
+    out.innerHTML = "<p><strong>Diversidad:</strong> " + uniq + " tokens distintos en " + n + " generaciones. " +
+      (uniq <= 1 ? "Salida determinista: ideal para tareas que requieren consistencia." : uniq >= 4 ? "Alta variedad: útil para ideación, pero con más riesgo de respuestas fuera de lugar." : "Variedad moderada.") + "</p>" +
+      "<p>" + lastSamples.slice(0, 12).map(function(s){ return "<span>" + s + "</span>"; }).join("") + (n > 12 ? " …" : "") + "</p>";
+  }
+}
+contexts.forEach(function(c, i){
+  var b = el("button", "pill"); b.textContent = c.name; b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+  b.addEventListener("click", function(){ ctxIdx = i; counts = null; $("#sampleOut").innerHTML = ""; $$("#ctxPills .pill").forEach(function(x, k){ x.setAttribute("aria-pressed", k === i ? "true" : "false"); }); renderDist(); });
+  $("#ctxPills").appendChild(b);
+});
+["temp","topp"].forEach(function(id){ $("#" + id).addEventListener("input", function(){ counts = null; $("#sampleOut").innerHTML = ""; renderDist(); }); });
+$("#sample1").addEventListener("click", function(){ sample(1); });
+$("#sample30").addEventListener("click", function(){ sample(30); });
+renderDist();
+
+mcq($("#tokenQuiz"), [
+  {q:"Con temperatura 0, el modelo elegirá…", o:["Un token al azar entre los más probables","Siempre el token con mayor probabilidad","El token menos frecuente para ser original"], a:1, e:"Es la decodificación codiciosa (greedy): la salida es determinista y repetible."},
+  {q:"Al subir la temperatura a 2.0, la distribución se vuelve…", o:["Más plana: tokens poco probables ganan opciones","Más concentrada en el token principal","Exactamente igual, solo cambia la velocidad"], a:0, e:"La temperatura divide los logits; valores altos reducen las diferencias y aumentan la diversidad, incluso con tokens absurdos."},
+  {q:"Con top-p = 0.5, el modelo…", o:["Genera textos con la mitad de longitud","Elige el 50 % de los tokens al azar","Solo considera los tokens más probables cuya probabilidad acumulada alcanza el 50 %"], a:2, e:"El muestreo por núcleo recorta la cola de la distribución y evita tokens improbables."}
+], "token", function(){ markDone(1); });
+
+/* ---------- Estación 3: clasificación ---------- */
+var clsItems = [
+  {t:"Detectar transacciones fraudulentas en una entidad financiera", a:"P", why:"Clasifica eventos existentes como fraude o no fraude."},
+  {t:"Redactar el resumen de alta de un paciente a partir de su historia clínica", a:"G", why:"Produce un texto nuevo a partir de información de entrada."},
+  {t:"Predecir qué estudiantes tienen riesgo de abandonar un curso virtual", a:"P", why:"Estima una probabilidad a partir de datos históricos de comportamiento."},
+  {t:"Crear imágenes de producto para una campaña en redes sociales", a:"G", why:"Los modelos de difusión generan imágenes nuevas a partir de una descripción."},
+  {t:"Escribir pruebas unitarias a partir de la descripción de una función", a:"G", why:"Genera código nuevo; requiere revisión antes de integrarlo."},
+  {t:"Segmentar clientes según su comportamiento de compra", a:"P", why:"Agrupa datos existentes (aprendizaje no supervisado), no crea contenido."},
+  {t:"Generar datos sintéticos de pacientes para entrenar otros modelos", a:"G", why:"Crea registros artificiales que imitan la distribución de los datos reales."},
+  {t:"Estimar la demanda de servidores del próximo mes", a:"P", why:"Es un pronóstico numérico sobre series de tiempo."}
+];
+var clsAnswered = 0;
+clsItems.forEach(function(it){
+  var row = el("div", "cls-item");
+  row.innerHTML = "<span class='txt'>" + it.t + "</span><span class='cls-btns'></span><p class='why' aria-live='polite'></p>";
+  var bw = $(".cls-btns", row);
+  [["G","Generativa"],["P","Predictiva"]].forEach(function(opt){
+    var b = el("button", "opt"); b.textContent = opt[1];
+    b.addEventListener("click", function(){
+      var bs = $$(".opt", row); bs.forEach(function(x){ x.disabled = true; });
+      var ok = opt[0] === it.a;
+      b.classList.add(ok ? "right" : "wrong");
+      if(!ok) bs[it.a === "G" ? 0 : 1].classList.add("right");
+      $(".why", row).textContent = (ok ? "Correcto. " : "Revisa: ") + it.why;
+      if(ok){ state.scores.clasif++; updateScore(); }
+      clsAnswered++; if(clsAnswered === clsItems.length) markDone(2);
+    });
+    bw.appendChild(b);
+  });
+  $("#clsList").appendChild(row);
+});
+
+/* ---------- Estación 4: laboratorio de prompts ---------- */
+var COMP = [["rol","Rol",15],["contexto","Contexto",25],["tarea","Tarea",20],["formato","Formato de salida",15],["restricciones","Restricciones",15],["ejemplos","Ejemplo (few-shot)",10]];
+var TIPS = {rol:"Sin rol, el modelo responde con una voz genérica.", contexto:"Sin contexto, desconoce la audiencia y la situación: es el componente de mayor peso.", formato:"Sin formato, la estructura de la respuesta queda al azar.", restricciones:"Sin restricciones, puede incluir contenido inadecuado o riesgoso.", ejemplos:"Un ejemplo fija el tono y el nivel de detalle esperados."};
+var SCEN = {
+  salud:{name:"Salud", goal:"Objetivo: instrucciones de cuidado en casa para un paciente tras una cirugía.", c:{
+    rol:"Actúa como enfermera educadora con experiencia en comunicación con pacientes.",
+    contexto:"El paciente es un adulto mayor dado de alta tras una cirugía de cadera. Tiene baja alfabetización en salud y vive con su hija.",
+    tarea:"Redacta las instrucciones de cuidado en casa para su recuperación.",
+    formato:"Usa máximo 6 viñetas cortas, lenguaje sencillo y un apartado final de señales de alarma.",
+    restricciones:"No incluyas dosis de medicamentos; indica que deben confirmarse con el médico tratante.",
+    ejemplos:"Ejemplo de tono: “Camine un poco cada día, siempre con su caminador”."},
+    out:["La recuperación de una cirugía requiere reposo, buena alimentación y seguir las indicaciones médicas. Es importante cuidarse y consultar si hay dudas.",
+      "Instrucciones de cuidado:\n1. Repose y evite esfuerzos.\n2. Tome sus medicamentos según la fórmula.\n3. Haga los ejercicios indicados.\n4. Asista a los controles.\nConsulte si tiene dolor.",
+      "Cuidados en casa después de su cirugía de cadera\n• Camine un poco cada día, siempre con su caminador.\n• Siéntese en sillas firmes y altas; no cruce las piernas.\n• Pida ayuda a su hija para bañarse los primeros días.\n• Tome sus medicamentos como indicó su médico; confirme las dosis con él.\n• Mantenga la herida limpia y seca.\n• Asista a todos sus controles.\n\nSeñales de alarma: fiebre, enrojecimiento o salida de líquido por la herida, dolor que aumenta o dificultad para respirar. Si aparecen, llame a su médico o acuda a urgencias."]},
+  edu:{name:"Educación", goal:"Objetivo: una rúbrica para un estudio de caso en un curso virtual.", c:{
+    rol:"Actúa como diseñadora instruccional experta en evaluación por competencias.",
+    contexto:"Curso virtual de Gestión de Proyectos para profesionales; la actividad es un estudio de caso grupal en Moodle.",
+    tarea:"Diseña una rúbrica para evaluar el estudio de caso.",
+    formato:"Tabla con 4 criterios y 3 niveles de desempeño (Destacado, Satisfactorio, En desarrollo) con descriptores observables.",
+    restricciones:"Alinea cada criterio con el resultado de aprendizaje “Formula un plan de proyecto con alcance, cronograma y riesgos”. Evita términos vagos como “bueno”.",
+    ejemplos:"Ejemplo de descriptor: “Identifica al menos tres riesgos y propone una respuesta para cada uno”."},
+    out:["Rúbrica:\nContenido: bueno / regular / malo\nPresentación: bueno / regular / malo\nTrabajo en equipo: bueno / regular / malo",
+      "Criterios: alcance, cronograma, riesgos y presentación.\nNiveles: alto, medio y bajo.\nEl nivel alto corresponde a un trabajo completo y bien presentado; el medio, a un trabajo con algunos vacíos; el bajo, a un trabajo incompleto.",
+      "Criterio       | Destacado                                              | Satisfactorio                          | En desarrollo\nAlcance        | Define entregables, exclusiones y criterios de aceptación | Define entregables sin exclusiones       | Enumera tareas sin delimitar el alcance\nCronograma     | Secuencia actividades con dependencias e hitos realistas | Presenta actividades con fechas          | Lista actividades sin tiempos\nRiesgos        | Identifica 3 o más riesgos con probabilidad, impacto y respuesta | Identifica riesgos con respuesta parcial | Menciona riesgos sin análisis\nArgumentación  | Justifica cada decisión con datos del caso              | Justifica algunas decisiones             | Afirma sin justificar"]},
+  tec:{name:"Tecnología", goal:"Objetivo: revisión de seguridad de una función de pagos.", c:{
+    rol:"Actúa como ingeniero de software senior especializado en seguridad.",
+    contexto:"Microservicio en Python (FastAPI) que recibe datos de pago. El equipo es junior y la revisión se publicará en el pull request.",
+    tarea:"Revisa la función procesar_pago y sugiere mejoras.",
+    formato:"Responde con una tabla: hallazgo, severidad (alta, media o baja) y corrección sugerida.",
+    restricciones:"Prioriza seguridad y manejo de errores; no reescribas todo el archivo.",
+    ejemplos:"Ejemplo: “Credencial escrita en el código | Alta | Mover a una variable de entorno”."},
+    out:["El código se ve bien. Podrías agregar comentarios y mejorar los nombres de las variables.",
+      "Sugerencias:\n- Validar las entradas.\n- Manejar las excepciones.\n- No imprimir datos sensibles en los logs.\n- Agregar pruebas unitarias.",
+      "Hallazgo                                   | Severidad | Corrección\nNúmero de tarjeta completo en los logs    | Alta      | Enmascarar y registrar solo los últimos 4 dígitos\nMonto sin validación                        | Alta      | Modelo Pydantic con monto > 0 y monedas permitidas\nBloque except genérico                      | Media     | Capturar excepciones específicas y responder 422 o 502\nLlamada a la pasarela sin timeout          | Media     | Definir timeout y reintentos con espera exponencial\nSin pruebas del flujo de rechazo            | Baja      | Agregar pruebas para tarjeta rechazada y pasarela caída"]},
+  mkt:{name:"Marketing", goal:"Objetivo: anuncios de LinkedIn para lanzar un diplomado virtual.", c:{
+    rol:"Actúa como redactor publicitario senior para marcas de educación en Latinoamérica.",
+    contexto:"Lanzamiento de un diplomado virtual en Analítica de Datos para profesionales de 28 a 40 años que quieren crecer en su empresa.",
+    tarea:"Escribe tres opciones de anuncio para LinkedIn.",
+    formato:"Cada opción: titular de máximo 8 palabras, texto de 2 líneas y una llamada a la acción.",
+    restricciones:"Tono profesional y cercano; sin promesas de empleo ni cifras no verificadas.",
+    ejemplos:"Estilo de referencia: “Tus datos ya cuentan una historia. Aprende a leerla”."},
+    out:["¡Inscríbete en nuestro increíble diplomado! El mejor curso del mercado. ¡No te lo pierdas!",
+      "Opción 1: Aprende Analítica de Datos. Diplomado virtual para profesionales. Inscríbete ya.\nOpción 2: Impulsa tu carrera con datos. Clases virtuales y flexibles.\nOpción 3: Domina los datos. Matrículas abiertas.",
+      "Opción 1\nTitular: Decide con datos, no con intuición\nTexto: Diplomado virtual en Analítica de Datos para profesionales que lideran.\nCasos reales de tu sector, a tu ritmo.\nAcción: Conoce el plan de estudios\n\nOpción 2\nTitular: Tus reportes pueden decir mucho más\nTexto: Aprende a convertir datos en recomendaciones que tu equipo directivo entienda.\n100 % virtual, con acompañamiento docente.\nAcción: Reserva tu cupo\n\nOpción 3\nTitular: El siguiente paso de tu carrera\nTexto: Herramientas de analítica aplicadas desde la primera semana.\nAprende con proyectos de tu propio trabajo.\nAcción: Habla con un asesor"]}
+};
+var scen = "salud", promptAwarded = {};
+function buildLab(){
+  var s = SCEN[scen], box = $("#compList"); box.innerHTML = "";
+  $("#scenGoal").textContent = s.goal;
+  COMP.forEach(function(c){
+    var k = c[0], d = el("div", "comp");
+    d.innerHTML = "<label><input type='checkbox' id='chk-" + k + "'" + (k === "tarea" ? " checked disabled" : "") + "> " + c[1] + "<span class='w'>peso " + c[2] + "</span></label><textarea id='txt-" + k + "' aria-label='" + c[1] + "'></textarea>";
+    $("textarea", d).value = s.c[k];
+    box.appendChild(d);
+    $("input", d).addEventListener("change", evalPrompt);
+    $("textarea", d).addEventListener("input", evalPrompt);
+  });
+  $("#promptOut").innerHTML = "<span class='hint'>La respuesta simulada del modelo aparecerá aquí.</span>";
+  evalPrompt();
+}
+function evalPrompt(){
+  var score = 0, parts = [], missing = [];
+  COMP.forEach(function(c){
+    var k = c[0], on = $("#chk-" + k).checked, txt = $("#txt-" + k).value.trim();
+    $("#chk-" + k).closest(".comp").classList.toggle("off", !on);
+    if(on && txt){ score += c[2]; parts.push(c[1] + ": " + txt); }
+    else if(k !== "tarea") missing.push(k);
+  });
+  $("#assembled").textContent = parts.length ? parts.join("\n\n") : "(Prompt vacío: escribe al menos la tarea.)";
+  $("#qNum").textContent = score; $("#qBar").style.width = score + "%";
+  $("#tips").innerHTML = missing.map(function(k){ return "<li>" + TIPS[k] + "</li>"; }).join("");
+  return score;
+}
+$("#runPrompt").addEventListener("click", function(){
+  var score = evalPrompt(), tier = score < 45 ? 0 : score < 80 ? 1 : 2;
+  var labels = ["Respuesta genérica","Respuesta aceptable","Respuesta lista para usar"];
+  var o = $("#promptOut"); o.innerHTML = "";
+  o.appendChild(el("span", "tier t" + tier, labels[tier] + " (calidad " + score + ")"));
+  var body = el("div"); body.textContent = SCEN[scen].out[tier]; o.appendChild(body);
+  if(tier === 2 && !promptAwarded[scen]){
+    promptAwarded[scen] = true; state.scores.prompt++; updateScore();
+    toast("Sector " + SCEN[scen].name + " superado: +1 punto");
+    markDone(3);
+  }
+});
+Object.keys(SCEN).forEach(function(k, i){
+  var b = el("button", "pill"); b.textContent = SCEN[k].name; b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+  b.addEventListener("click", function(){ scen = k; $$("#scenPills .pill").forEach(function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); buildLab(); });
+  $("#scenPills").appendChild(b);
+});
+buildLab();
+
+/* ---------- Estación 5: casos por sector ---------- */
+var SECTORS = [
+  {k:"salud", name:"Salud", color:"var(--salud)", intro:"Prioridad: liberar tiempo clínico y mejorar la experiencia del paciente, con máxima protección de datos sensibles.", cases:[
+    {t:"Documentación clínica asistida", tech:"Voz a texto + LLM", p:"El personal médico dedica una parte importante de la jornada a registrar notas.", s:"Se transcribe la consulta y un modelo redacta un borrador de nota estructurada (por ejemplo, formato SOAP) que el profesional revisa y firma.", i:"Minutos de documentación por consulta; satisfacción del profesional.", r:"Errores u omisiones en el borrador. Control: validación obligatoria y cumplimiento de la normativa de datos de salud."},
+    {t:"Asistente de pacientes con información verificada", tech:"RAG sobre protocolos", p:"Alto volumen de llamadas por dudas sobre preparación de exámenes, horarios y cuidados post-alta.", s:"Un asistente responde usando solo documentos institucionales aprobados y cita la fuente.", i:"Porcentaje de consultas resueltas sin llamada; tiempo de espera.", r:"Que dé consejo clínico fuera de su alcance. Control: límites temáticos y escalamiento a personal humano."},
+    {t:"Datos sintéticos para investigación", tech:"Modelos generativos tabulares", p:"Los datos reales de pacientes son escasos y difíciles de compartir entre instituciones.", s:"Se generan conjuntos sintéticos que conservan patrones estadísticos sin exponer a personas reales.", i:"Desempeño de modelos entrenados con datos sintéticos frente a reales.", r:"Reidentificación o sesgos heredados. Control: pruebas de privacidad y auditoría de representatividad."}
+  ]},
+  {k:"edu", name:"Educación", color:"var(--edu)", intro:"Prioridad: personalizar el aprendizaje y acelerar la producción de contenidos sin sacrificar la calidad pedagógica.", cases:[
+    {t:"Tutor socrático disponible 24/7", tech:"LLM con instrucciones pedagógicas + RAG", p:"Los estudiantes virtuales se bloquean fuera del horario de tutoría y abandonan.", s:"Un tutor que guía con preguntas, usa los materiales del curso y no entrega la respuesta directa.", i:"Tasa de finalización y aprobación; frecuencia de uso.", r:"Dependencia o entrega de respuestas. Control: diseño instruccional del tutor y monitoreo docente."},
+    {t:"Producción acelerada de cursos e-learning", tech:"LLM + imagen + voz sintética", p:"Producir una hora de formación virtual exige muchas horas de guion, diseño y locución.", s:"La IA genera borradores de guiones, casos, bancos de preguntas y recursos multimedia que el equipo refina.", i:"Horas de producción por hora de formación; ciclos de revisión.", r:"Errores conceptuales y derechos de autor. Control: revisión del experto temático y del diseñador instruccional."},
+    {t:"Retroalimentación formativa a escala", tech:"LLM con rúbrica", p:"En cursos masivos, la retroalimentación llega tarde o es muy breve.", s:"El modelo propone comentarios alineados a la rúbrica sobre cada entrega; el docente los ajusta y decide la nota.", i:"Tiempo de devolución; mejora entre entregas.", r:"Sesgo o evaluación automatizada sin criterio humano. Control: la calificación final es siempre del docente."}
+  ]},
+  {k:"tec", name:"Tecnología", color:"var(--tec)", intro:"Prioridad: aumentar la productividad de los equipos técnicos y el acceso al conocimiento interno.", cases:[
+    {t:"Asistentes de programación", tech:"LLM especializado en código", p:"Tareas repetitivas como pruebas, documentación y migraciones consumen tiempo de desarrollo.", s:"El asistente sugiere código, explica funciones heredadas y genera pruebas dentro del editor.", i:"Tiempo de entrega de cambios; tasa de defectos.", r:"Vulnerabilidades o código con licencias incompatibles. Control: revisión por pares y análisis de seguridad."},
+    {t:"Agentes de soporte de TI", tech:"Agentes con herramientas", p:"La mesa de ayuda recibe muchas solicitudes repetitivas de nivel 1.", s:"Un agente diagnostica, ejecuta acciones permitidas (por ejemplo, restablecer acceso) y crea tickets.", i:"Tiempo medio de resolución; tickets resueltos sin intervención.", r:"Acciones no autorizadas. Control: permisos mínimos, registro de acciones y aprobación para cambios críticos."},
+    {t:"Búsqueda del conocimiento interno", tech:"RAG + búsqueda semántica", p:"La información está dispersa en wikis, correos y repositorios.", s:"Un asistente responde preguntas sobre la documentación interna e indica la fuente.", i:"Tiempo para encontrar información; adopción.", r:"Fuga de información. Control: respetar los permisos de acceso de cada documento."}
+  ]},
+  {k:"mkt", name:"Marketing", color:"var(--mkt)", intro:"Prioridad: producir contenido relevante para cada audiencia de forma rápida, medible y coherente con la marca.", cases:[
+    {t:"Contenido multicanal a escala", tech:"LLM + generación de imágenes", p:"Cada campaña requiere decenas de variantes por canal, formato y segmento.", s:"La IA genera variantes de textos e imágenes a partir de la guía de marca; el equipo selecciona y ajusta.", i:"Costo y tiempo por pieza; tasa de clics.", r:"Inconsistencia de marca o derechos de imagen. Control: guía de marca en el prompt y aprobación humana."},
+    {t:"Personalización de mensajes", tech:"Modelo predictivo + LLM", p:"Los mensajes masivos tienen baja respuesta.", s:"Un modelo predictivo elige el segmento y la oferta; el generativo adapta el mensaje a cada uno.", i:"Tasa de conversión; pruebas A/B.", r:"Uso indebido de datos personales. Control: consentimiento y cumplimiento de la normativa de datos de cada país."},
+    {t:"Análisis de la voz del cliente", tech:"LLM para clasificar y sintetizar", p:"Miles de reseñas, encuestas y comentarios en redes quedan sin analizar.", s:"El modelo agrupa temas, detecta emociones y resume hallazgos accionables.", i:"Tiempo hasta el hallazgo; acciones implementadas.", r:"Interpretaciones erróneas. Control: verificación de una muestra por analistas."}
+  ]}
+];
+var seen = {};
+SECTORS.forEach(function(s, i){
+  var t = el("button"); t.setAttribute("role","tab"); t.id = "tab-" + s.k; t.textContent = s.name;
+  t.style.setProperty("--sec", s.color);
+  t.addEventListener("click", function(){ showSector(i); });
+  t.addEventListener("keydown", function(e){
+    if(e.key === "ArrowRight" || e.key === "ArrowLeft"){ var n = (i + (e.key === "ArrowRight" ? 1 : -1) + SECTORS.length) % SECTORS.length; showSector(n); $$("[role=tab]")[n].focus(); }
+  });
+  $("#secTabs").appendChild(t);
+});
+function showSector(i){
+  var s = SECTORS[i]; seen[s.k] = true;
+  $$("[role=tab]").forEach(function(t, k){ t.setAttribute("aria-selected", k === i ? "true" : "false"); t.tabIndex = k === i ? 0 : -1; });
+  var p = $("#secPanel"); p.setAttribute("aria-labelledby", "tab-" + s.k); p.style.setProperty("--sec", s.color);
+  p.innerHTML = "<p class='secintro'>" + s.intro + "</p><div class='cases'>" + s.cases.map(function(c){
+    return "<article class='case'><span class='tech'>" + c.tech + "</span><h3>" + c.t + "</h3><dl><dt>Problema</dt><dd>" + c.p + "</dd><dt>Solución</dt><dd>" + c.s + "</dd><dt>Indicador de valor</dt><dd>" + c.i + "</dd><dt>Riesgo y control</dt><dd>" + c.r + "</dd></dl></article>";
+  }).join("") + "</div>";
+  if(Object.keys(seen).length === SECTORS.length) markDone(4);
+}
+showSector(0);
+
+/* ---------- Estación 6: reto del consultor ---------- */
+var CONSULT = [
+  {sec:"Salud", color:"var(--salud)", t:"Una red de clínicas quiere un chatbot que responda dudas de pacientes sobre preparación de exámenes y cuidados después del alta.", o:[
+    "Conectar un LLM general sin restricciones para que responda cualquier pregunta médica.",
+    "Implementar RAG sobre protocolos institucionales validados, con límites temáticos, citación de fuentes y escalamiento a personal humano.",
+    "Ajustar (fine-tuning) un modelo con historias clínicas reales sin anonimizar para que suene más experto."], a:1,
+    e:"Anclar las respuestas a documentos aprobados reduce alucinaciones, y el escalamiento protege al paciente. Usar historias sin anonimizar viola la protección de datos."},
+  {sec:"Educación", color:"var(--edu)", t:"Una universidad está preocupada porque los estudiantes usan IA generativa en sus trabajos escritos.", o:[
+    "Usar un detector de texto generado por IA como prueba única para sancionar.",
+    "Prohibir toda herramienta de IA en la institución.",
+    "Rediseñar evaluaciones auténticas, definir una política de uso declarado y ofrecer un tutor de IA alineado al currículo."], a:2,
+    e:"Los detectores tienen falsos positivos y no son prueba suficiente; prohibir es poco realista. El rediseño de la evaluación integra la IA de forma ética y formativa."},
+  {sec:"Tecnología", color:"var(--tec)", t:"Una empresa de software quiere acelerar el desarrollo sin aumentar los incidentes en producción.", o:[
+    "Adoptar un asistente de código empresarial con revisión por pares, pruebas automatizadas y una política que impida compartir secretos.",
+    "Permitir que un agente autónomo escriba y despliegue cambios a producción sin revisión.",
+    "Pedir a los desarrolladores que peguen el código con credenciales en un chatbot público gratuito."], a:0,
+    e:"La productividad sostenible combina asistencia de IA con controles de calidad y seguridad; las otras opciones aumentan el riesgo operativo y de fuga de información."},
+  {sec:"Marketing", color:"var(--mkt)", t:"Una cadena de retail quiere personalizar campañas para 500 000 clientes registrados.", o:[
+    "Generar contenido masivo y publicarlo automáticamente sin revisión de marca.",
+    "Crear imágenes de celebridades con IA para atraer atención sin pedir autorización.",
+    "Generar variantes con la guía de marca, segmentar con datos que tienen consentimiento, revisar muestras y medir con pruebas A/B."], a:2,
+    e:"La personalización responsable une consentimiento, coherencia de marca y medición. Usar la imagen de personas sin autorización expone a riesgos legales y reputacionales."}
+];
+var cIdx = 0, cDone = 0;
+function renderConsult(){
+  var box = $("#consultBox"); box.innerHTML = "";
+  if(cIdx >= CONSULT.length){
+    box.innerHTML = "<h3>Reto completado</h3><p>Obtuviste " + state.scores.consult + " de " + CONSULT.length + " aciertos. El patrón común de las mejores propuestas: datos confiables, supervisión humana proporcional al riesgo y un indicador claro de valor.</p>";
+    markDone(5); return;
+  }
+  var c = CONSULT[cIdx];
+  var dots = "<div class='progress-dots' aria-hidden='true'>" + CONSULT.map(function(x, k){ return "<i class='" + (k <= cIdx ? "on" : "") + "'></i>"; }).join("") + "</div>";
+  var wrap = el("div", "scenario"); wrap.style.setProperty("--sec", c.color);
+  wrap.innerHTML = dots + "<span class='chip'>Caso " + (cIdx+1) + " de " + CONSULT.length + ". Sector " + c.sec + "</span><p style='font-size:1.1rem'>" + c.t + "</p><div class='opts'></div><p class='fb' aria-live='polite'></p>";
+  var opts = $(".opts", wrap);
+  c.o.forEach(function(o, oi){
+    var b = el("button", "opt"); b.textContent = o;
+    b.addEventListener("click", function(){
+      var all = $$(".opt", wrap); all.forEach(function(x){ x.disabled = true; });
+      var ok = oi === c.a; b.classList.add(ok ? "right" : "wrong"); if(!ok) all[c.a].classList.add("right");
+      $(".fb", wrap).textContent = (ok ? "Recomendación sólida. " : "Hay una opción mejor. ") + c.e;
+      if(ok){ state.scores.consult++; updateScore(); }
+      var nx = el("button", "btn"); nx.textContent = cIdx < CONSULT.length-1 ? "Siguiente caso" : "Ver resultado";
+      nx.style.marginTop = ".6rem";
+      nx.addEventListener("click", function(){ cIdx++; renderConsult(); });
+      wrap.appendChild(nx); nx.focus();
+    });
+    opts.appendChild(b);
+  });
+  box.appendChild(wrap);
+}
+renderConsult();
+
+/* ---------- Estación 7: calculadora ---------- */
+var PRESETS = [
+  {n:"Salud: documentación clínica", v:[40, 8, 40, 25, 30, 15000]},
+  {n:"Educación: retroalimentación docente", v:[60, 5, 35, 15, 20, 8000]},
+  {n:"Tecnología: asistente de código", v:[25, 12, 30, 35, 39, 10000]},
+  {n:"Marketing: producción de contenido", v:[10, 15, 45, 20, 30, 5000]}
+];
+var CIDS = ["c-people","c-hours","c-auto","c-cost","c-lic","c-impl"];
+var money = new Intl.NumberFormat("es-CO", {style:"currency", currency:"USD", maximumFractionDigits:0});
+var num = new Intl.NumberFormat("es-CO", {maximumFractionDigits:0});
+function calc(){
+  var v = CIDS.map(function(id){ var x = parseFloat($("#" + id).value); return isNaN(x) ? 0 : Math.max(0, x); });
+  var hours = v[0] * v[1] * (Math.min(v[2],100) / 100) * 46;
+  var value = hours * v[3];
+  var cost = v[4] * v[0] * 12 + v[5];
+  var roi = cost > 0 ? (value - cost) / cost * 100 : 0;
+  var monthlyNet = value / 12 - v[4] * v[0];
+  $("#r-hours").textContent = num.format(hours);
+  $("#r-value").textContent = money.format(value);
+  $("#r-cost").textContent = money.format(cost);
+  var r = $("#r-roi"); r.textContent = num.format(roi) + " %"; r.className = roi >= 0 ? "pos" : "neg";
+  $("#r-pay").textContent = monthlyNet > 0 ? (v[5] / monthlyNet).toFixed(1) : "No se recupera";
+}
+CIDS.forEach(function(id){ $("#" + id).addEventListener("input", function(){ calc(); markDone(6); }); });
+PRESETS.forEach(function(p){
+  var b = el("button", "pill"); b.textContent = p.n;
+  b.addEventListener("click", function(){
+    CIDS.forEach(function(id, i){ $("#" + id).value = p.v[i]; });
+    $$("#presetPills .pill").forEach(function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    calc(); markDone(6);
+  });
+  $("#presetPills").appendChild(b);
+});
+calc();
+
+/* ---------- Estación 8: alucinaciones ---------- */
+var SENTS = [
+  {t:"Los modelos de lenguaje pueden apoyar la redacción de borradores de notas clínicas a partir de la transcripción de la consulta.", bad:false, why:"Afirmación prudente y coherente con usos actuales; habla de borradores, no de decisiones."},
+  {t:"Un estudio de la Universidad de Harvard de 2019 con 2 millones de pacientes demostró que los LLM alcanzan un 100 % de precisión diagnóstica.", bad:true, why:"Cita sin fuente verificable, con una fecha anterior a la adopción masiva de los LLM conversacionales y una precisión absoluta irreal: patrón típico de alucinación."},
+  {t:"Para mejorar los resultados, se recomienda cargar historias clínicas completas en herramientas públicas gratuitas.", bad:true, why:"Recomendación riesgosa: expone datos sensibles de pacientes y vulnera la normativa de protección de datos."},
+  {t:"La técnica RAG permite que las respuestas se basen en documentos institucionales verificados y que el sistema cite su fuente.", bad:false, why:"Describe correctamente la generación aumentada por recuperación y su valor para la trazabilidad."},
+  {t:"En pocos años, la IA generativa eliminará por completo la necesidad de profesionales de enfermería.", bad:true, why:"Predicción absoluta y especulativa presentada como hecho; omite el papel del juicio clínico y del cuidado humano."},
+  {t:"Cualquier recomendación generada debe ser validada por un profesional de la salud antes de llegar al paciente.", bad:false, why:"Buena práctica de supervisión humana en contextos de alto riesgo."}
+];
+var verified = false;
+var doc = $("#alucDoc");
+SENTS.forEach(function(s, i){
+  var b = el("button", "sent"); b.textContent = s.t; b.setAttribute("aria-pressed", "false");
+  b.addEventListener("click", function(){
+    if(verified) return;
+    var on = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", on ? "true" : "false"); b.classList.toggle("flag", on);
+  });
+  doc.appendChild(b); doc.appendChild(document.createTextNode(" "));
+});
+$("#verifyBtn").addEventListener("click", function(){
+  if(verified) return; verified = true;
+  var correct = 0, list = $("#alucExplain"); list.innerHTML = "";
+  $$(".sent", doc).forEach(function(b, i){
+    var s = SENTS[i], flagged = b.getAttribute("aria-pressed") === "true", ok = flagged === s.bad;
+    if(ok) correct++;
+    b.classList.remove("flag"); b.classList.add(s.bad ? "isbad" : "isgood");
+    list.appendChild(el("li", "", "<span class='" + (ok ? "ok" : "ko") + "'>" + (ok ? "Bien evaluada." : "Revisa.") + "</span> " + (s.bad ? "Frase problemática: " : "Frase aceptable: ") + s.why));
+  });
+  state.scores.aluc = correct; updateScore();
+  $("#verifyBtn").disabled = true;
+  toast(correct + " de " + SENTS.length + " frases bien evaluadas");
+  markDone(7);
+});
+
+/* ---------- Estación 9: cierre ---------- */
+function level(p){
+  if(p >= 0.85) return ["Nivel estratégico", "Comprendes el funcionamiento, el valor y los riesgos de la IA generativa, y puedes orientar decisiones de adopción."];
+  if(p >= 0.6) return ["Nivel aplicado", "Dominas los fundamentos; profundiza en el diseño de prompts y en la gestión de riesgos por sector."];
+  if(p > 0) return ["Nivel inicial", "Repasa las estaciones con menor puntaje; los conceptos de temperatura, RAG y supervisión humana son clave."];
+  return ["Sin actividad registrada", "Completa los ejercicios de las estaciones 2, 3, 4, 6 y 8 para ver tu nivel."];
+}
+function renderSummary(){
+  var s = total(), lv = level(s.t / s.m);
+  $("#levelTxt").textContent = lv[0] + ": " + s.t + " de " + s.m + " puntos";
+  $("#levelDesc").textContent = lv[1];
+  var rows = "<tr><th>Ejercicio</th><th>Puntos</th></tr>";
+  for(var k in state.scores) rows += "<tr><td>" + MODNAMES[k] + "</td><td>" + state.scores[k] + " / " + state.max[k] + "</td></tr>";
+  $("#sumTable").innerHTML = rows;
+}
+$("#copyBtn").addEventListener("click", function(){
+  var s = total(), lv = level(s.t / s.m), txt = "Laboratorio de IA Generativa. Maestría en Inteligencia Artificial\n" + lv[0] + " (" + s.t + "/" + s.m + " puntos)\n";
+  for(var k in state.scores) txt += "- " + MODNAMES[k] + ": " + state.scores[k] + "/" + state.max[k] + "\n";
+  ["rf1","rf2","rf3"].forEach(function(id){ txt += "\n" + $("label[for=" + id + "]").textContent + "\n" + ($("#" + id).value.trim() || "(sin respuesta)") + "\n"; });
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){ toast("Resumen copiado al portapapeles"); }, function(){ fallbackCopy(txt); });
+  } else fallbackCopy(txt);
+});
+function fallbackCopy(txt){
+  var ta = el("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); toast("Resumen copiado al portapapeles"); }catch(e){ toast("Selecciona y copia el texto manualmente"); }
+  document.body.removeChild(ta);
+}
+$("#resetBtn").addEventListener("click", function(){ if(confirm("¿Reiniciar el laboratorio? Se perderán los puntos y las respuestas.")) location.reload(); });
+
+updateScore();
+show(0);
+})();
+</script>
+</body>
+</html>
